@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HyBud</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#3B2418">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;700&family=Noto+Nastaliq+Urdu&family=Noto+Sans+Telugu&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5EEDB;--ink:#3B2418;--sand:#E0CDAF;--aqua:#4CC9C0;--green:#276B43;--mint:#CFE8CF;--orange:#EE8434;--red:#A9432E;box-sizing:border-box}
+*{box-sizing:inherit;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,sans-serif;max-width:480px;margin:auto;padding:env(safe-area-inset-top) 16px 96px}
+h1,h2,h3,button{font-family:'Baloo 2',Nunito,sans-serif}h1{font-size:1.7rem;margin:8px 0 12px}h3{margin:16px 0 4px}
+.ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;line-height:2.2;font-size:1.4rem}.te{font-family:'Noto Sans Telugu',sans-serif;font-size:1.2rem}
+header{display:flex;justify-content:space-between;padding:12px 0;font-weight:700}
+button{font-size:1.05rem;font-weight:700;color:var(--ink);background:none;border:2px solid var(--sand);border-radius:16px;padding:12px;cursor:pointer;min-height:48px}
+button:focus-visible{outline:3px solid var(--aqua)}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);width:100%;margin-top:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.three{grid-template-columns:1fr 1fr 1fr}
+.big{min-height:140px;border:0}.big span{display:block;font-size:2rem}
+.fact{border:2px solid var(--orange);border-radius:50% 50% 16px 16px/56px 56px 16px 16px;padding:28px 18px 16px;text-align:center}
+.card{border:2px solid var(--sand);border-radius:20px;padding:14px;margin-top:12px}
+.node{display:block;width:76px;height:80px;border-radius:38px 38px 12px 12px;margin:14px auto 2px}
+.done{background:var(--green);color:var(--bg);border-color:var(--green)}.now{background:var(--orange);color:var(--ink);border-color:var(--orange)}
+.mid{text-align:center}.glyph{font-size:4rem;text-align:center;margin:12px 0}
+.ok{background:var(--green);color:#F5EEDB}.no{background:var(--red);color:#F5EEDB}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--bg);border-top:2px solid var(--sand);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;flex:1;max-width:96px;font-size:.85rem;padding:14px 0;border-radius:0}nav .on{box-shadow:inset 0 4px var(--orange)}
+.on{background:var(--mint);color:#3B2418}
+@media(prefers-color-scheme:dark){:root{--bg:#0E0A07;--ink:#F5EEDB;--sand:#4a382a}.main,.now{color:var(--bg)}.now{color:#0E0A07}}
+</style></head><body>
+<div id="app"></div>
+<script>
+const KEY='hybud';
+let S={xp:0,hearts:5,lost:0,streak:0,day:'',done:{},tab:'home',lang:'ur',run:null,restart:'',slang:'ur',story:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const L={
+ur:{name:'Urdu',cls:'ur',tts:'ur',letters:[['ا','a'],['آ','long aa'],['م','m'],['د','d'],['و','v or o'],['ی','y or ee']],words:[['آم','mango'],['دو','two'],['دادی','grandmother'],['ماما','uncle']]},
+te:{name:'Telugu',cls:'te',tts:'te-IN',letters:[['అ','a'],['ఆ','long aa'],['ఇ','i'],['ఈ','long ee'],['ల','la'],['మ','ma'],['ట','ta'],['గ','ga']],words:[['అల','wave'],['ఆట','game'],['ఈగ','fly (insect)'],['ఇల','earth']]}};
+// letter: [what to notice, example word, meaning]
+const TIPS={'ا':['A single straight stroke. It never joins to the letter after it.','اب','now'],
+'آ':['Alif with a wavy mark (madd) on top makes the sound long.','آم','mango'],
+'م':['A small round head and a tail. It joins on both sides.','ماما','uncle'],
+'د':['A bent corner shape. It never joins to the letter after it.','دو','two'],
+'و':['A round head with a curved tail. It never joins to the letter after it.','دو','two'],
+'ی':['A flowing curve at the end of a word. At the start or middle it shrinks and takes two dots below.','دادی','grandmother'],
+'అ':['The first Telugu vowel, a short a.','అల','wave'],'ఆ':['The long partner of అ. Hold the sound longer.','ఆట','game'],
+'ఇ':['A short i, as in “bit”.','ఇల','earth'],'ఈ':['The long partner of ఇ, as in “see”.','ఈగ','fly (insect)'],
+'ల':['A consonant with a built-in a sound: la.','అల','wave'],'మ':['Sounds like ma. In అమ్మ it is doubled, which comes in a later unit.','అమ్మ','mother'],
+'ట':['A hard ta, with the tongue curled back.','ఆట','game'],'గ':['Sounds like ga, as in “gum”.','ఈగ','fly (insect)']};
+const ROMAN={'اب':'ab','آم':'aam','ماما':'maama','دو':'do','دادی':'daadi','అల':'ala','ఆట':'aata','ఇల':'ila','ఈగ':'eega','అమ్మ':'amma'};
+const poolFor=(lang,i)=>{const d=L[lang],h=d.letters.length/2;return i===0?d.letters.slice(0,h):i===1?d.letters.slice(h):i===2?d.letters:i===3?d.words:[]};
+const LESSONS=['First letters','More letters','All the letters','First words','Checkpoint'];
+const STORIES={
+ur:{title:'تین آم',en:'Three mangoes',s:[['آج بہت گرمی ہے۔','It is very hot today.'],['علی کی امی کو آم چاہیے۔','Ali’s mother wants mangoes.'],['امی نے علی کو پیسے دیے۔','Mother gave Ali money.'],0,['علی بازار گیا۔','Ali went to the market.'],['وہاں بہت سے آم تھے۔','There were many mangoes there.'],['اس نے تین بڑے آم لیے۔','He got three big mangoes.'],0,['راستے میں اس نے ایک آم کھا لیا۔','On the way, he ate one mango.'],['امی نے پوچھا، ”تیسرا آم کہاں ہے؟“','Mother asked, “Where is the third mango?”'],['علی ہنسا اور بولا، ”میرے پیٹ میں!“','Ali laughed and said, “In my tummy!”']]},
+te:{title:'మూడు మామిడి పండ్లు',en:'Three mangoes',s:[['ఈరోజు చాలా ఎండగా ఉంది.','It is very sunny today.'],['రవి అమ్మకు మామిడి పండ్లు కావాలి.','Ravi’s mother wants mangoes.'],['అమ్మ రవికి డబ్బులు ఇచ్చింది.','Mother gave Ravi money.'],0,['రవి బజారుకు వెళ్ళాడు.','Ravi went to the market.'],['అక్కడ చాలా మామిడి పండ్లు ఉన్నాయి.','There were many mangoes there.'],['అతను మూడు పెద్ద పండ్లు కొన్నాడు.','He bought three big fruits.'],0,['దారిలో అతను ఒక పండు తిన్నాడు.','On the way, he ate one fruit.'],['అమ్మ, “మూడో పండు ఎక్కడ?” అని అడిగింది.','Mother asked, “Where is the third fruit?”'],['రవి నవ్వి, “నా పొట్టలో!” అన్నాడు.','Ravi laughed and said, “In my tummy!”']]}};
+const HISTORY=[['Beginnings, 1591','The Qutb Shahi rulers of Golconda laid out a new city with Charminar at its centre.'],['The Nizams, 1724 to 1948','The Asaf Jahi dynasty ruled the Deccan. The capital moved to Hyderabad in 1763.'],['The British arrive','A British resident and troops were installed from 1778. A 1798 treaty placed Hyderabad under British protection.'],['Joining India, 1948','The Indian Army moved in on 13 September and Hyderabad surrendered on 17 September. Severe communal violence followed, largely against Muslims.'],['1956 to today','Hyderabad became capital of Andhra Pradesh in 1956 and of Telangana in 2014.'],['What’s in a name?','Begumpet: “the Begum’s place”. Barkas: from “barracks”. Secunderabad: for Nizam Sikandar Jah. Gachibowli: lime mortar and stepwell. Lakdi ka Pul: “wooden bridge”. Tolichowki: troop and post (explanations vary).']];
+const SLANG={ur:[['ہَو','hau','Yes'],['نکو','nakko','No, don’t'],['کائیکو','kaiku','Why?'],['ہلّو','hallu','Slowly']],te:[['ఏం ముచ్చట?','em muchata','What’s the news?'],['లైట్ తీసుకో','lite teesuko','Take it easy'],['కిర్రాక్','kirrak','Awesome'],['బిస్కెట్ అయింది','biscuit ayindi','It flopped']]};
+const $=id=>document.getElementById(id);
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const today=(d=0)=>new Date(Date.now()-d*864e5).toDateString();
+function say(text,lang){if(!window.speechSynthesis)return alert('This phone has no read-aloud voice.');
+ const v=speechSynthesis.getVoices();
+ if(v.length&&!v.some(x=>x.lang.startsWith(lang.slice(0,2))))alert('No voice for this language is installed. Add one in your phone’s text-to-speech settings.');
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.75;speechSynthesis.speak(u)}
+function refill(){while(S.hearts<5&&Date.now()-S.lost>=18e5){S.hearts++;S.lost+=18e5}}
+function earn(n){S.xp+=n;if(S.day!==today()){S.streak=S.day===today(1)?S.streak+1:1;S.day=today()}}
+function questions(lang,i){const d=L[lang],h=d.letters.length/2;
+ const pool=i===0?d.letters.slice(0,h):i===1?d.letters.slice(h):i===2?d.letters:i===3?d.words:d.letters.concat(d.words);
+ let q=[];while(q.length<8)q=q.concat(shuffle(pool));
+ return q.slice(0,8).map((x,n)=>{const src=d.words.includes(x)?d.words:i===0?pool:d.letters;const rev=n%2;
+  const others=shuffle(src.filter(y=>y[0]!==x[0])).slice(0,3);
+  return{show:x[rev?1:0],ans:x[rev?0:1],opts:shuffle(others.concat([x])).map(y=>y[rev?0:1]),rev,sound:x[0]}})}
+function start(i){const r=S.run,same=r&&S.paused&&r.i===i&&r.lang===S.lang&&!r.end&&!r.out&&!r.review;S.paused=0;
+ if(!same)S.run=S.hearts?{i,t:0,lang:S.lang,n:0,q:questions(S.lang,i),miss:0,picked:null}:{out:1,i,lang:S.lang};go()}
+function pick(o){const r=S.run;if(r.picked!==null)return;r.picked=o;
+ if(r.q[r.n].opts[o]!==r.q[r.n].ans){r.miss++;if(!r.review){if(S.hearts===5)S.lost=Date.now();S.hearts--}}go()}
+function next(){const r=S.run;r.picked=null;r.n++;
+ if(r.n===8&&r.review){r.end=1;S.hearts=Math.min(5,S.hearts+1)}
+ else if(r.n===8){r.end=1;r.pass=r.i<4||r.miss<=1;const key=r.lang+r.i;r.gain=r.pass?(r.i===4?25:10)+(r.miss?0:5):0;
+  if(r.pass){S.done[key]=1;earn(r.gain)}}
+ else if(!S.hearts)r.out=1;go()}
+function restartUnit(){S.restart=today();S.hearts=5;LESSONS.forEach((_,i)=>delete S.done[S.lang+i]);S.run=null;go()}
+function review(){S.run={review:1,lang:S.lang,i:2,n:0,q:questions(S.lang,2),miss:0,picked:null};go()}
+const btn=(label,fn,cls='')=>`<button class="${cls}" onclick="${fn}">${label}</button>`;
+const swap=(key)=>`<div class="row">${btn('Urdu',`S.${key}='ur';S.story=null;go()`,S[key]==='ur'?'on':'')}${btn('Telugu',`S.${key}='te';S.story=null;go()`,S[key]==='te'?'on':'')}</div>`;
+const V={
+home(){const n=LESSONS.findIndex((_,i)=>!S.done[S.lang+i]);
+ return`<div class="fact"><h3>Fun fact</h3><p>Secunderabad is named after Sikandar Jah, the third Nizam of Hyderabad.</p></div>
+ ${n>=0?btn(`Continue ${L[S.lang].name}: ${LESSONS[n]}`,`start(${n})`,'main'):''}
+ <div class="row">${btn('<span class="ur">اردو</span>Learn Urdu',"S.lang='ur';S.tab='learn';go()",'big now')}${btn('<span class="te">తెలుగు</span>Learn Telugu',"S.lang='te';S.tab='learn';go()",'big done')}</div>
+ <div class="row three">${btn('Reading',"S.tab='read';go()")}${btn('History<br><small>English</small>',"S.tab='history';go()")}${btn('Slang',"S.tab='slang';go()")}</div>`},
+learn(){const first=LESSONS.findIndex((_,i)=>!S.done[S.lang+i]);
+ return`<h1>Learn ${L[S.lang].name}</h1>${swap('lang')}<h3 class="mid">Unit 1: letters</h3>`+LESSONS.map((t,i)=>{const done=S.done[S.lang+i],open=done||i===first;
+ return`<button class="node ${done?'done':open?'now':''}" ${open?'':'disabled'} aria-label="${t}" onclick="start(${i})">${done?'✓':open?'Start':'🔒'}</button><p class="mid">${t}</p>`}).join('')},
+read(){if(!S.story){return`<h1>Already know the basics? Try reading!</h1>`+['ur','te'].map(k=>`<div class="card"><p class="${L[k].cls}">${STORIES[k].title}</p><p>${STORIES[k].en} (${L[k].name}, level 1)${S.done['story'+k]?' ✓':''}</p>${btn('Read story',`S.story='${k}';go()`,'main')}</div>`).join('')}
+ const k=S.story,t=STORIES[k];return`${btn('Back to stories','S.story=null;go()')}<h1 class="${L[k].cls}">${t.title}</h1>`+t.s.map((x,i)=>x?`<div class="card"><p class="${L[k].cls}">${x[0]}</p><p>${x[1]}</p>${btn('🔊 Listen',`say(STORIES.${k}.s[${i}][0],'${L[k].tts}')`)}</div>`:'<h3 class="mid">⁂</h3>').join('')+btn(S.done['story'+k]?'Finished ✓':'Finish story, +10 XP',`if(!S.done.story${k}){S.done.story${k}=1;earn(10)}S.story=null;go()`,'main')},
+history(){return`<h1>How Hyderabad became Hyderabad</h1>`+HISTORY.map(x=>`<div class="card"><h2>${x[0]}</h2><p>${x[1]}</p></div>`).join('')},
+slang(){const k=S.slang;return`<h1>Talk like you grew up here</h1>${swap('slang')}`+SLANG[k].map((x,i)=>`<div class="card"><p class="${L[k].cls}">${x[0]}</p><p><b>${x[1]}</b>: ${x[2]}</p>${btn('🔊 Listen',`say(SLANG.${k}[${i}][0],'${L[k].tts}')`)}</div>`).join('')}
+};
+function lesson(){const r=S.run,d=L[r.lang],quit=btn('✕ Save and exit',"S.tab='learn';S.paused=1;go()");
+ if(r.out)return`<h1>Out of hearts</h1><p>One heart returns every 30 minutes.</p>${btn('Wait and go back','S.run=null;go()','main')}${btn('Review round to earn 1 heart','review()','main')}${S.restart!==today()?btn('Restart the unit with 5 hearts','restartUnit()','main'):''}`;
+ if(r.end)return`<div class="mid"><h1>${r.review?'Heart earned':r.pass?'Kirrak!':'Lite lo, try again'}</h1><p>${r.review?'':`+${r.gain} XP, ${8-r.miss} of 8 correct`}</p></div>${btn('Continue','S.run=null;go()','main')}`;
+ const cards=r.review?[]:poolFor(r.lang,r.i);
+ if(r.t<cards.length){const[c,m]=cards[r.t],tip=TIPS[c];
+  return`${quit}<h3 class="mid">${r.i===3?'New word':'Meet the letter'} ${r.t+1} of ${cards.length}</h3>
+  <p class="glyph ${d.cls}">${c}</p><h2 class="mid">${tip?'Sounds like “'+m+'”':'<b>'+ROMAN[c]+'</b>, meaning “'+m+'”'}</h2>
+  <p class="mid">${btn('🔊 Listen',`say('${tip?tip[1]:c}','${d.tts}')`)}</p>
+  ${tip?`<div class="card"><p>${tip[0]}</p><p>Hear it in <span class="${d.cls}">${tip[1]}</span> (<b>${ROMAN[tip[1]]}</b>, meaning “${tip[2]}”)</p></div>`:`<div class="card"><p>Its letters:</p><p class="${d.cls}">${[...c].join(' + ')}</p></div>`}
+  <div class="row">${btn('Back','S.run.t--;go()')}${btn(r.t===cards.length-1?'Start quiz':'Next','S.run.t++;go()','now')}</div>`.replace(r.t?'':/<button[^>]*>Back<\/button>/,r.t?'':'<span></span>')}
+ const q=r.q[r.n],p=r.picked,good=p!==null&&q.opts[p]===q.ans;
+ return`${quit}<progress value="${r.n}" max="8" style="width:100%"></progress><h3>${q.rev?'Which one is this?':'What does this say or mean?'}</h3>
+ <p class="glyph ${q.rev?'':d.cls}">${q.show}</p>${q.rev?'':`<p class="mid">${btn('🔊 Listen',`say('${q.sound}','${d.tts}')`)}</p>`}
+ <div class="row">${q.opts.map((o,i)=>btn(o,`pick(${i})`,(q.rev?d.cls+' ':'')+(p!==null&&o===q.ans?'ok':p===i?'no':''))).join('')}</div>
+ ${p===null?'':`<p class="card ${good?'ok':'no'}">${good?'Correct!':'Lite lo. The answer is '+q.ans}</p>${btn('Continue','next()','main')}`}
+ ${p===null&&cards.length?btn('See the cards again','S.run.t=0;go()','main'):''}`}
+function go(){refill();
+ const inLesson=S.run&&!S.paused;
+ $('app').innerHTML=`<header><span>🔥 ${S.day===today()||S.day===today(1)?S.streak:0}</span><span>⭐ ${S.xp} XP</span><span>♥ ${S.hearts}</span></header>`+(inLesson?lesson():V[S.tab]())+
+ (inLesson?'':'<nav>'+[['home','Home'],['learn','Learn'],['read','Reading'],['history','History'],['slang','Slang']].map(x=>btn(x[1],`tab('${x[0]}')`,S.tab===x[0]?'on':'')).join('')+'</nav>');
+ save()}
+function tab(t){S.tab=t;S.story=null;go()}
+go();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
